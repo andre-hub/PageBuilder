@@ -5,11 +5,17 @@ declare(strict_types=1);
 /**
  * Baut die Sitemap aus denselben Quellen wie die HTML-Seiten, unabhaengig
  * von NavHidden. Erst eine vollstaendig geschriebene Datei ersetzt das Ziel.
+ *
+ * lastmod nennt den Zeitpunkt der erzeugten HTML-Seite, nicht den der
+ * Markdown-Quelle: Massgeblich ist, was ausgeliefert wird. Eine Aenderung
+ * an Template, Theme oder Builder erneuert die Seite ebenfalls und muss
+ * sich in der Sitemap zeigen. Das Format ist W3C-Datetime mit Uhrzeit, so
+ * dass auch mehrere Builds am selben Tag unterscheidbar bleiben.
  */
 function BuildSitemap(array $pageTree): bool {
 	$temporary = null;
 	try {
-		$source = rtrim((string) $pageTree['SourcePath'], '/') . '/';
+		$build = rtrim((string) $pageTree['BuildPagePath'], '/') . '/';
 		$pages = @getPathEntry($pageTree['SourcePath']);
 		if ($pages === []) {
 			throw new RuntimeException();
@@ -18,14 +24,18 @@ function BuildSitemap(array $pageTree): bool {
 		$siteUrl = 'https://' . rtrim((string) $pageTree['SiteUrl'], '/') . '/';
 		$entries = [];
 		foreach ($pages as $slug) {
-			$modified = @filemtime($source . $slug . MarkdownExtension());
+			// Die Seite wurde in diesem Lauf geschrieben; der Cache von
+			// filemtime() darf keinen alten Stand liefern.
+			$page = $build . $slug . '.html';
+			clearstatcache(true, $page);
+			$modified = @filemtime($page);
 			if ($modified === false) {
 				throw new RuntimeException();
 			}
 			$isStart = in_array($slug, ['index', 'home', 'startseite'], true);
 			$entries[] = [
 				'loc' => $isStart ? $siteUrl : $siteUrl . rawurlencode($slug),
-				'lastmod' => date('Y-m-d', $modified),
+				'lastmod' => date(DATE_W3C, $modified),
 				'start' => $isStart,
 				'slug' => $slug,
 			];
