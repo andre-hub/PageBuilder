@@ -25,6 +25,9 @@ function BuilderMain(): bool {
 function InitBuilder() {
 	SetDebug();
 	$pageTree = PageTree();
+	// Muss vor BuildPageDir() geschehen: dort wird das Ausgabeverzeichnis
+	// samt bisherigem Stand geloescht.
+	$pageTree['KnownPages'] = CollectPageTimestamps($pageTree['BuildPagePath']);
 	if (!BuildPageDir($pageTree['BuildPagePath'], $pageTree['SourcePath'])) {
 		throw new RuntimeException(
 			"Ausgabeverzeichnis '{$pageTree['BuildPagePath']}' konnte nicht neu angelegt werden."

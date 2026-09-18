@@ -113,6 +113,63 @@ function FileWrite($path, $filename, $fileContent, $add = false) {
 }
 
 /**
+ * Merkt sich Inhalt und Zeitstempel der bereits gebauten Seiten, bevor das
+ * Ausgabeverzeichnis neu angelegt wird. Damit laesst sich nach dem Bau
+ * erkennen, welche Seite sich tatsaechlich geaendert hat.
+ *
+ * Ein Fehler ist hier nicht fatal: Ohne Vorwissen bekommt jede Seite einen
+ * frischen Zeitstempel, was hoechstens zu genau, nie zu alt ist.
+ *
+ * @return array<string, array{hash: string, time: int}> je Dateiname
+ */
+function CollectPageTimestamps(string $buildPagePath): array {
+	$known = [];
+	$directory = rtrim($buildPagePath, '/');
+	if ($directory === '' || !is_dir($directory)) {
+		return $known;
+	}
+	$entries = @scandir($directory);
+	if ($entries === false) {
+		return $known;
+	}
+	foreach ($entries as $entry) {
+		if (!str_ends_with($entry, '.html')) {
+			continue;
+		}
+		$full = $directory . '/' . $entry;
+		if (is_link($full) || !is_file($full)) {
+			continue;
+		}
+		$content = @file_get_contents($full);
+		$time    = @filemtime($full);
+		if ($content === false || $time === false) {
+			continue;
+		}
+		$known[$entry] = ['hash' => hash('sha256', $content), 'time' => $time];
+	}
+	return $known;
+}
+
+/**
+ * Setzt den Zeitstempel einer Seite zurueck, deren Inhalt gegenueber dem
+ * letzten Bau unveraendert ist. Der Builder schreibt bei jedem Lauf jede
+ * Seite neu; ohne diese Korrektur wuerde die Sitemap fuer die ganze Website
+ * eine Aenderung melden, sobald irgendeine Seite gebaut wird. Nur eine
+ * inhaltliche Aenderung darf den Zeitstempel bewegen.
+ */
+function KeepUnchangedPageTime(array $knownPages, string $path, string $filename, string $content): void {
+	$known = $knownPages[$filename] ?? null;
+	if ($known === null || hash('sha256', $content) !== $known['hash']) {
+		return;
+	}
+	$full = $path . $filename;
+	if (is_link($full) || !is_file($full)) {
+		return;
+	}
+	@touch($full, $known['time']);
+}
+
+/**
  * Legt das Ausgabeverzeichnis der Website an sicherem, geprueftem Ort neu an.
  *
  * $buildPagePath ist der aus der Konfiguration stammende, ggf. relative

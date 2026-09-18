@@ -318,6 +318,12 @@ function ParseFiles($pageTree, $pagePart = ''): bool {
 		fwrite(STDERR, "Fehler: Seite konnte nicht geschrieben werden.\n");
 		return false;
 	}
+	KeepUnchangedPageTime(
+		$pageTree['KnownPages'] ?? [],
+		$pageTree['BuildPagePath'],
+		$parsedFileName,
+		$pageTree['PageHtml']
+	);
 
 	return true;
 }
