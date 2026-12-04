@@ -50,7 +50,7 @@ final class FigureStartParser implements BlockStartParserInterface
         // Höchstens drei Felder: ein senkrechter Strich in der Bildunterschrift
         // bleibt damit Teil des Textes und geht nicht verloren.
         $felder = array_map('trim', explode('|', $treffer[2], 3));
-        $name   = $felder[0] ?? '';
+        $name   = $felder[0];
         if ($name === '' || !preg_match('/^[A-Za-z0-9][A-Za-z0-9._-]*$/', $name)) {
             return BlockStart::none();
         }

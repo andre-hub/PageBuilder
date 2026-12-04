@@ -1,12 +1,14 @@
 <?php
-function showLog($output) {
-	echo '<p>'.$output."</p>\n";
+
+declare(strict_types=1);
+
+function showLog(string $output): void {
+	echo '<p>' . $output . "</p>\n";
 }
 
-function showRunTimer($startTime) {
-	if(DEBUG===true){
-		$startTime = microtime(true) - $startTime;
-		echo "<h3>Debug Info</h3><p>rendering time: ". round($startTime,4) . " sec</p>";
+function showRunTimer(float $startTime): void {
+	if (DEBUG === true) {
+		$elapsed = max(0.0, microtime(true) - $startTime);
+		echo '<h3>Debug Info</h3><p>rendering time: ' . round($elapsed, 4) . ' sec</p>';
 	}
 }
-?>

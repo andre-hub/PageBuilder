@@ -3,6 +3,67 @@
 declare(strict_types=1);
 
 /**
+ * Liefert das kanonische Wurzelverzeichnis der aktuell gebauten Website.
+ */
+function SiteRoot(): string {
+	if (!\defined('PAGEBUILDER_SITE_ROOT')) {
+		throw new RuntimeException();
+	}
+	$root = \constant('PAGEBUILDER_SITE_ROOT');
+	if (!\is_string($root) || $root === '') {
+		throw new RuntimeException();
+	}
+	return $root === '/' ? '/' : rtrim($root, '/');
+}
+
+/**
+ * Liefert das kanonische Wurzelverzeichnis des PageBuilder-Cores.
+ */
+function CoreRoot(): string {
+	if (!\defined('PAGEBUILDER_CORE_ROOT')) {
+		throw new RuntimeException();
+	}
+	$root = \constant('PAGEBUILDER_CORE_ROOT');
+	if (!\is_string($root) || $root === '') {
+		throw new RuntimeException();
+	}
+	return $root === '/' ? '/' : rtrim($root, '/');
+}
+
+/**
+ * Liefert das kanonische builder/-Verzeichnis der aktuell gebauten Website.
+ */
+function SiteBuilderDir(): string {
+	if (!\defined('PAGEBUILDER_SITE_DIR')) {
+		throw new RuntimeException();
+	}
+	/** @var mixed $dir */
+	$dir = \constant('PAGEBUILDER_SITE_DIR');
+	if (!\is_string($dir) || $dir === '') {
+		throw new RuntimeException();
+	}
+	$trimmed = rtrim($dir, '/');
+	if ($trimmed === '') {
+		throw new RuntimeException();
+	}
+	return $trimmed;
+}
+
+/**
+ * Liefert das kanonische Projektverzeichnis.
+ */
+function ProjectRoot(): string {
+	if (\defined('PAGEBUILDER_PROJECT_ROOT')) {
+		$root = \constant('PAGEBUILDER_PROJECT_ROOT');
+		if (!\is_string($root) || $root === '') {
+			throw new RuntimeException();
+		}
+		return $root === '/' ? '/' : rtrim($root, '/');
+	}
+	return SiteRoot();
+}
+
+/**
  * Liest den Verzeichnisinhalt einer Quellseite ein.
  *
  * Es zaehlt ausschliesslich, was tatsaechlich als Seite gebaut werden kann:
@@ -13,14 +74,22 @@ declare(strict_types=1);
  *
  * @return list<string> Basisnamen ohne Endung, alphabetisch sortiert
  */
-function GetpathEntry($path) {
-	if (!is_dir($path)) {
+function GetpathEntry(string $path): array {
+	if (trim($path) === '') {
+		return [];
+	}
+	$canonical = CanonicalPath($path);
+	if ($canonical === '' || !IsPathWithin($canonical, SiteRoot())) {
+		throw new RuntimeException();
+	}
+	if (!is_dir($canonical)) {
 		return [];
 	}
 	$entryList = [];
-	if ($handle = opendir($path)) {
+	$handle    = opendir($canonical);
+	if ($handle !== false) {
 		while (false !== ($pathEntry = readdir($handle))) {
-			$entryList = ToPathList($entryList, $path, $pathEntry);
+			$entryList = ToPathList($entryList, $canonical, $pathEntry);
 		}
 		closedir($handle);
 	}
@@ -28,7 +97,11 @@ function GetpathEntry($path) {
 	return $entryList;
 }
 
-function ToPathList($entryList, $path, $pathEntry) {
+/**
+ * @param list<string> $entryList
+ * @return list<string>
+ */
+function ToPathList(array $entryList, string $path, string $pathEntry): array {
 	if (IsDirSpecials($pathEntry)) {
 		return $entryList;
 	}
@@ -45,9 +118,8 @@ function MarkdownExtension(): string {
 
 /**
  * Zaehlt eine Verzeichnisdatei als Markdown-Quelle, wenn sie sichtbar ist,
- * exakt auf ".markdown" endet und eine lesbare regulaere Datei ist. Ein
- * Symlink auf eine Datei zaehlt mit (is_file() folgt ihm), ein Symlink auf
- * ein Verzeichnis nicht.
+ * exakt auf ".markdown" endet und eine lesbare regulaere Datei innerhalb
+ * der Website-Sandbox ist.
  */
 function IsMarkdownSource(string $path, string $pathEntry): bool {
 	if (\strncmp($pathEntry, '.', 1) === 0) {
@@ -57,11 +129,12 @@ function IsMarkdownSource(string $path, string $pathEntry): bool {
 	if (\strlen($pathEntry) <= \strlen($suffix) || !\str_ends_with($pathEntry, $suffix)) {
 		return false;
 	}
-	$full = rtrim($path, '/') . '/' . $pathEntry;
-	if (is_link($full) && !IsPathWithin(CanonicalPath($full), PAGEBUILDER_SITE_ROOT)) {
+	$full      = rtrim($path, '/') . '/' . $pathEntry;
+	$canonical = CanonicalPath($full);
+	if ($canonical === '' || !IsPathWithin($canonical, SiteRoot())) {
 		throw new RuntimeException();
 	}
-	return is_file($full) && is_readable($full);
+	return is_file($canonical) && is_readable($canonical);
 }
 
 /**
@@ -73,7 +146,7 @@ function IsMarkdownSource(string $path, string $pathEntry): bool {
  *
  * @return string|false Inhalt, oder false wenn die Datei nicht lesbar ist
  */
-function LoadTplFile($buildSrcPath, $filename, $type = 'html') {
+function LoadTplFile(string $buildSrcPath, string $filename, string $type = 'html'): string|false {
 	$ext      = ($type === 'markdown') ? MarkdownExtension() : '.html';
 	$filename = FileWithExt($filename, $ext);
 	$srcHtml  = FileRead($buildSrcPath, $filename);
@@ -83,7 +156,7 @@ function LoadTplFile($buildSrcPath, $filename, $type = 'html') {
 	return trim($srcHtml);
 }
 
-function FileWithExt($filename, $ext) {
+function FileWithExt(string $filename, string $ext): string {
 	if (substr_count($filename, $ext) === 0) {
 		$filename .= $ext;
 	}
@@ -95,21 +168,29 @@ function FileWithExt($filename, $ext) {
  *                       Ein Fehler wird nicht in einen leeren String
  *                       verwandelt (siehe Review-Befund 12).
  */
-function FileRead($path, $filename) {
-	if (!IsPathWithin(CanonicalPath($path . $filename), PAGEBUILDER_SITE_ROOT)) {
+function FileRead(string $path, string $filename): string|false {
+	$target    = $path . $filename;
+	$canonical = CanonicalPath($target);
+	if ($canonical === '' || !IsPathWithin($canonical, SiteRoot())) {
 		throw new RuntimeException();
 	}
-	return file_get_contents($path . $filename);
+	return file_get_contents($canonical);
 }
 
 /**
  * @return int|false Anzahl geschriebener Bytes, oder false bei Fehler.
  *                    Der Aufrufer muss den Rueckgabewert pruefen.
  */
-function FileWrite($path, $filename, $fileContent, $add = false) {
+function FileWrite(string $path, string $filename, string $fileContent, bool $add = false): int|false {
+	$target    = $path . $filename;
+	$siteRoot  = SiteRoot();
+	$canonical = CanonicalPath($target);
+	if ($canonical === '' || $canonical === $siteRoot || !IsPathWithin($canonical, $siteRoot) || is_link($target)) {
+		throw new RuntimeException();
+	}
 	$flags  = LOCK_EX;
 	$flags |= $add ? FILE_APPEND : 0;
-	return file_put_contents($path . $filename, $fileContent, $flags);
+	return file_put_contents($canonical, $fileContent, $flags);
 }
 
 /**
@@ -123,9 +204,14 @@ function FileWrite($path, $filename, $fileContent, $add = false) {
  * @return array<string, array{hash: string, time: int}> je Dateiname
  */
 function CollectPageTimestamps(string $buildPagePath): array {
-	$known = [];
-	$directory = rtrim($buildPagePath, '/');
-	if ($directory === '' || !is_dir($directory)) {
+	$known   = [];
+	$trimmed = rtrim($buildPagePath, '/');
+	if ($trimmed === '' || is_link($trimmed)) {
+		return $known;
+	}
+	$siteRoot  = SiteRoot();
+	$directory = CanonicalPath($trimmed);
+	if ($directory === '' || $directory === $siteRoot || !IsPathWithin($directory, $siteRoot) || !is_dir($directory)) {
 		return $known;
 	}
 	$entries = @scandir($directory);
@@ -137,11 +223,15 @@ function CollectPageTimestamps(string $buildPagePath): array {
 			continue;
 		}
 		$full = $directory . '/' . $entry;
-		if (is_link($full) || !is_file($full)) {
+		if (is_link($full)) {
 			continue;
 		}
-		$content = @file_get_contents($full);
-		$time    = @filemtime($full);
+		$canonical = CanonicalPath($full);
+		if ($canonical === '' || !IsPathWithin($canonical, $directory) || !is_file($canonical)) {
+			continue;
+		}
+		$content = @file_get_contents($canonical);
+		$time    = @filemtime($canonical);
 		if ($content === false || $time === false) {
 			continue;
 		}
@@ -156,6 +246,8 @@ function CollectPageTimestamps(string $buildPagePath): array {
  * Seite neu; ohne diese Korrektur wuerde die Sitemap fuer die ganze Website
  * eine Aenderung melden, sobald irgendeine Seite gebaut wird. Nur eine
  * inhaltliche Aenderung darf den Zeitstempel bewegen.
+ *
+ * @param array<string, array{hash: string, time: int}> $knownPages
  */
 function KeepUnchangedPageTime(array $knownPages, string $path, string $filename, string $content): void {
 	$known = $knownPages[$filename] ?? null;
@@ -163,10 +255,14 @@ function KeepUnchangedPageTime(array $knownPages, string $path, string $filename
 		return;
 	}
 	$full = $path . $filename;
-	if (is_link($full) || !is_file($full)) {
+	if (is_link($full)) {
 		return;
 	}
-	@touch($full, $known['time']);
+	$canonical = CanonicalPath($full);
+	if ($canonical === '' || !IsPathWithin($canonical, SiteRoot()) || !is_file($canonical)) {
+		return;
+	}
+	@touch($canonical, $known['time']);
 }
 
 /**
@@ -198,7 +294,11 @@ function ResolveBuildTarget(string $buildPagePath, string $sourcePath): string {
 	}
 
 	$target = CanonicalPath($buildPagePath);
-	$site = PAGEBUILDER_SITE_ROOT;
+	if ($target === '' || $target === '/') {
+		throw new RuntimeException('BuildPagePath zeigt auf das Wurzelverzeichnis.');
+	}
+
+	$site = SiteRoot();
 	if (!IsPathWithin($target, $site) || $target === $site || is_link(rtrim($buildPagePath, '/'))) {
 		throw new RuntimeException();
 	}
@@ -208,34 +308,26 @@ function ResolveBuildTarget(string $buildPagePath, string $sourcePath): string {
 			throw new RuntimeException();
 		}
 	}
-	$protected = [$sourcePath, PAGEBUILDER_SITE_DIR, $site . '/static', $site . '/pages', $site . '/sitemap.xml'];
-	if (PAGEBUILDER_CORE_ROOT !== $site) {
-		$protected[] = PAGEBUILDER_CORE_ROOT;
+	$protected = [$sourcePath, SiteBuilderDir(), $site . '/static', $site . '/pages', $site . '/sitemap.xml'];
+	$coreRoot  = CoreRoot();
+	if ($coreRoot !== $site) {
+		$protected[] = $coreRoot;
 	}
 	foreach ($protected as $path) {
 		$path = CanonicalPath($path);
-		if (IsPathWithin($target, $path) || IsPathWithin($path, $target)) {
+		if ($path !== '' && (IsPathWithin($target, $path) || IsPathWithin($path, $target))) {
 			throw new RuntimeException();
 		}
-	}
-	if ($target === '' || $target === '/') {
-		throw new RuntimeException(
-			"BuildPagePath '{$buildPagePath}' zeigt auf das Wurzelverzeichnis."
-		);
 	}
 
 	$source = trim($sourcePath) === '' ? '' : CanonicalPath($sourcePath);
 	if ($source !== '' && $target === $source) {
-		throw new RuntimeException(
-			"BuildPagePath '{$buildPagePath}' entspricht dem Quellverzeichnis '{$sourcePath}'."
-		);
+		throw new RuntimeException('BuildPagePath entspricht dem Quellverzeichnis.');
 	}
 
-	$projectRoot = CanonicalPath(PAGEBUILDER_PROJECT_ROOT);
+	$projectRoot = CanonicalPath(ProjectRoot());
 	if ($projectRoot !== '' && IsPathWithin($projectRoot, $target)) {
-		throw new RuntimeException(
-			"BuildPagePath '{$buildPagePath}' ueberschneidet sich mit dem Projektverzeichnis."
-		);
+		throw new RuntimeException('BuildPagePath ueberschneidet sich mit dem Projektverzeichnis.');
 	}
 
 	return $target;
@@ -252,14 +344,18 @@ function CanonicalPath(string $path): string {
 	if ($path === '') {
 		return '';
 	}
-	$absolute = \strncmp($path, '/', 1) === 0 ? $path : getcwd() . '/' . $path;
+	$cwd = getcwd();
+	if ($cwd === false) {
+		throw new RuntimeException();
+	}
+	$absolute = \strncmp($path, '/', 1) === 0 ? $path : $cwd . '/' . $path;
 	$real     = realpath($absolute);
 	if ($real !== false) {
 		return $real === '/' ? '/' : rtrim($real, '/');
 	}
 	// Resolve existing ancestors too: realpath fails for a new output below
 	// a symlink, but that must not allow writes outside the selected site.
-	$tail = [];
+	$tail     = [];
 	$ancestor = $absolute;
 	while (!file_exists($ancestor) && !is_link($ancestor)) {
 		$parent = dirname($ancestor);
@@ -279,7 +375,7 @@ function CanonicalPath(string $path): string {
 
 function ResolveSiteDirectory(string $path, bool $mustExist = true): string {
 	$directory = CanonicalPath($path);
-	if (($mustExist && !is_dir($directory)) || !IsPathWithin($directory, PAGEBUILDER_SITE_ROOT)) {
+	if ($directory === '' || ($mustExist && !is_dir($directory)) || !IsPathWithin($directory, SiteRoot())) {
 		throw new RuntimeException();
 	}
 	return $directory;
@@ -334,27 +430,49 @@ function IsPathWithin(string $path, string $ancestor): bool {
  * an. Gibt false zurueck, sobald ein Schritt fehlschlaegt, statt den Fehler
  * zu verschlucken (siehe Review-Befund 12).
  */
-function DirMake($path): bool {
-	if (!DeleteDir($path)) {
+function DirMake(string $path): bool {
+	$trimmed  = rtrim($path, '/');
+	$siteRoot = SiteRoot();
+	if ($trimmed === '' || is_link($trimmed)) {
+		throw new RuntimeException();
+	}
+	$canonical = CanonicalPath($trimmed);
+	if ($canonical === '' || $canonical === $siteRoot || !IsPathWithin($canonical, $siteRoot)) {
+		throw new RuntimeException();
+	}
+	if (!DeleteDir($canonical)) {
 		return false;
 	}
-	if (is_dir($path)) {
+	if (is_dir($canonical)) {
 		return true;
 	}
-	return mkdir($path, 0755, true);
+	return mkdir($canonical, 0755, true);
 }
 
 /**
- * Loescht rekursiv. Die Symlink-Pruefung erfolgt ausdruecklich vor jeder
- * is_dir()-Pruefung und auf dem von einem abschliessenden Schraegstrich
- * befreiten Pfad: Mit Schraegstrich liefert is_link() faelschlich false und
- * is_dir() true, wodurch ein Verzeichnis-Symlink faelschlich durchlaufen und
- * sein Ziel geleert wuerde (siehe Review-Befund 3).
+ * Loescht rekursiv innerhalb der Website-Sandbox. Die Symlink-Pruefung erfolgt
+ * ausdruecklich vor jeder is_dir()-Pruefung und auf dem von einem
+ * abschliessenden Schraegstrich befreiten Pfad: Mit Schraegstrich liefert
+ * is_link() faelschlich false und is_dir() true, wodurch ein
+ * Verzeichnis-Symlink faelschlich durchlaufen und sein Ziel geleert wuerde
+ * (siehe Review-Befund 3).
  */
-function DeleteDir($path): bool {
+function DeleteDir(string $path): bool {
 	$trimmed = rtrim($path, '/');
 	if ($trimmed === '') {
 		return false;
+	}
+	if (IsDirSpecials(basename($trimmed))) {
+		throw new RuntimeException();
+	}
+	$siteRoot        = SiteRoot();
+	$parentCanonical = CanonicalPath(dirname($trimmed));
+	if ($parentCanonical === '' || !IsPathWithin($parentCanonical, $siteRoot)) {
+		throw new RuntimeException();
+	}
+	$entryInParent = $parentCanonical . '/' . basename($trimmed);
+	if ($entryInParent === $siteRoot || !IsPathWithin($entryInParent, $siteRoot)) {
+		throw new RuntimeException();
 	}
 	if (is_link($trimmed) || is_file($trimmed)) {
 		return unlink($trimmed);
@@ -362,7 +480,11 @@ function DeleteDir($path): bool {
 	if (!is_dir($trimmed)) {
 		return true;
 	}
-	$dirPath = $trimmed . '/';
+	$dirCanonical = CanonicalPath($trimmed);
+	if ($dirCanonical === '' || $dirCanonical === $siteRoot || !IsPathWithin($dirCanonical, $siteRoot)) {
+		throw new RuntimeException();
+	}
+	$dirPath = $dirCanonical . '/';
 	$items   = scandir($dirPath);
 	if ($items === false) {
 		return false;
@@ -378,6 +500,6 @@ function DeleteDir($path): bool {
 	return rmdir($dirPath);
 }
 
-function IsDirSpecials($path): bool {
+function IsDirSpecials(string $path): bool {
 	return $path === '.' || $path === '..' || $path === '';
 }

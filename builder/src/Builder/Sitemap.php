@@ -11,12 +11,15 @@ declare(strict_types=1);
  * an Template, Theme oder Builder erneuert die Seite ebenfalls und muss
  * sich in der Sitemap zeigen. Das Format ist W3C-Datetime mit Uhrzeit, so
  * dass auch mehrere Builds am selben Tag unterscheidbar bleiben.
+ *
+ * @param array<string, mixed> $pageTree
  */
 function BuildSitemap(array $pageTree): bool {
 	$temporary = null;
 	try {
-		$build = rtrim((string) $pageTree['BuildPagePath'], '/') . '/';
-		$pages = @getPathEntry($pageTree['SourcePath']);
+		$siteRoot = SiteRoot();
+		$build    = ResolveBuildTarget((string) $pageTree['BuildPagePath'], (string) $pageTree['SourcePath']) . '/';
+		$pages    = @GetpathEntry((string) $pageTree['SourcePath']);
 		if ($pages === []) {
 			throw new RuntimeException();
 		}
@@ -27,17 +30,24 @@ function BuildSitemap(array $pageTree): bool {
 			// Die Seite wurde in diesem Lauf geschrieben; der Cache von
 			// filemtime() darf keinen alten Stand liefern.
 			$page = $build . $slug . '.html';
-			clearstatcache(true, $page);
-			$modified = @filemtime($page);
+			if (is_link($page)) {
+				throw new RuntimeException();
+			}
+			$canonicalPage = CanonicalPath($page);
+			if ($canonicalPage === '' || !IsPathWithin($canonicalPage, $siteRoot) || !is_file($canonicalPage)) {
+				throw new RuntimeException();
+			}
+			clearstatcache(true, $canonicalPage);
+			$modified = @filemtime($canonicalPage);
 			if ($modified === false) {
 				throw new RuntimeException();
 			}
-			$isStart = in_array($slug, ['index', 'home', 'startseite'], true);
+			$isStart   = in_array($slug, ['index', 'home', 'startseite'], true);
 			$entries[] = [
-				'loc' => $isStart ? $siteUrl : $siteUrl . rawurlencode($slug),
+				'loc'     => $isStart ? $siteUrl : $siteUrl . rawurlencode($slug),
 				'lastmod' => date(DATE_W3C, $modified),
-				'start' => $isStart,
-				'slug' => $slug,
+				'start'   => $isStart,
+				'slug'    => $slug,
 			];
 		}
 		usort($entries, static function (array $a, array $b): int {
@@ -46,7 +56,7 @@ function BuildSitemap(array $pageTree): bool {
 				?: strcmp($a['slug'], $b['slug']);
 		});
 
-		$xml = '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
+		$xml  = '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
 		$xml .= '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n";
 		foreach ($entries as $entry) {
 			$xml .= "<url>\n";
@@ -60,23 +70,28 @@ function BuildSitemap(array $pageTree): bool {
 		}
 		$xml .= "</urlset>\n";
 
-		$directory = PAGEBUILDER_SITE_ROOT;
-		$target = $directory . '/sitemap.xml';
+		$directory = $siteRoot;
+		$target    = $directory . '/sitemap.xml';
 		if (!is_dir($directory) || !is_writable($directory)
-			|| is_link($target) || (file_exists($target) && !is_file($target))) {
+			|| is_link($target) || !IsPathWithin(CanonicalPath($target), $directory)
+			|| (file_exists($target) && !is_file($target))) {
 			throw new RuntimeException();
 		}
 		$temporary = @tempnam($directory, '.sitemap-');
 		// tempnam kann bei unbeschreibbarem Ziel in das System-Temp ausweichen.
-		if ($temporary === false || realpath(dirname($temporary)) !== realpath($directory)) {
+		if ($temporary === false) {
 			throw new RuntimeException();
 		}
-		if (@file_put_contents($temporary, $xml, LOCK_EX) !== strlen($xml)
-			|| !@chmod($temporary, 0644 & ~umask())) {
+		$canonicalTemp = CanonicalPath($temporary);
+		if ($canonicalTemp === '' || !IsPathWithin($canonicalTemp, $directory) || dirname($canonicalTemp) !== $directory) {
+			throw new RuntimeException();
+		}
+		if (@file_put_contents($canonicalTemp, $xml, LOCK_EX) !== strlen($xml)
+			|| !@chmod($canonicalTemp, 0644 & ~umask())) {
 			throw new RuntimeException();
 		}
 		clearstatcache(true, $target);
-		if (is_link($target) || !@rename($temporary, $target)) {
+		if (is_link($target) || !@rename($canonicalTemp, $target)) {
 			throw new RuntimeException();
 		}
 		$temporary = null;

@@ -1,0 +1,8 @@
+parameters:
+    level: 5
+    paths:
+        - index.php
+        - SiteConfig.php
+        - src
+    dynamicConstantNames:
+        - DEBUG
