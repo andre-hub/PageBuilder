@@ -7,8 +7,8 @@ namespace PageBuilder\Markdown;
 use League\CommonMark\Environment\Environment;
 use League\CommonMark\Event\DocumentParsedEvent;
 use League\CommonMark\Extension\CommonMark\CommonMarkCoreExtension;
-use League\CommonMark\Extension\HeadingPermalink\HeadingPermalinkExtension;
 use League\CommonMark\Extension\HeadingPermalink\HeadingPermalink;
+use League\CommonMark\Extension\HeadingPermalink\HeadingPermalinkExtension;
 use League\CommonMark\Extension\Table\TableExtension;
 use League\CommonMark\Extension\TableOfContents\TableOfContentsExtension;
 use League\CommonMark\MarkdownConverter;
@@ -24,7 +24,9 @@ use PageBuilder\Markdown\Figure\FigureSettings;
  */
 final class ContentRenderer
 {
-    private const PLATZHALTER = '[TOC]';
+    private const PLATZHALTER          = '[TOC]';
+    private const MAX_TOC_MIN_LENGTH   = 10_000_000;
+    private const MAX_TOC_MIN_SECTIONS = 1_000;
 
     private function __construct(
         private readonly MarkdownConverter $converter,
@@ -32,6 +34,12 @@ final class ContentRenderer
         private readonly int $tocMinSections,
         private readonly string $tocLabel,
     ) {
+        if ($this->tocMinLength < 0 || $this->tocMinLength > self::MAX_TOC_MIN_LENGTH) {
+            throw new \RuntimeException();
+        }
+        if ($this->tocMinSections < 1 || $this->tocMinSections > self::MAX_TOC_MIN_SECTIONS) {
+            throw new \RuntimeException();
+        }
     }
 
     /**
@@ -39,8 +47,28 @@ final class ContentRenderer
      */
     public static function create(array $config): self
     {
+        $tocLabel = $config['TocLabel'] ?? 'Inhalt';
+        if (!\is_string($tocLabel)) {
+            throw new \RuntimeException();
+        }
+
+        return new self(
+            new MarkdownConverter(self::createEnvironment($config)),
+            self::parseConfigInt($config['TocMinLength'] ?? null, 6000, 0, self::MAX_TOC_MIN_LENGTH),
+            self::parseConfigInt($config['TocMinSections'] ?? null, 4, 1, self::MAX_TOC_MIN_SECTIONS),
+            $tocLabel,
+        );
+    }
+
+    /**
+     * @param array<string,mixed> $config
+     */
+    private static function createEnvironment(array $config): Environment
+    {
         $environment = new Environment([
-            'heading_permalink' => [
+            'max_nesting_level'       => 32,
+            'max_delimiters_per_line' => 1000,
+            'heading_permalink'       => [
                 'id_prefix'         => '',
                 'fragment_prefix'   => '',
                 'symbol'            => '',
@@ -49,7 +77,7 @@ final class ContentRenderer
                 'max_heading_level' => 4,
                 'aria_hidden'       => true,
             ],
-            'table_of_contents' => [
+            'table_of_contents'       => [
                 'html_class'        => 'toc',
                 'position'          => 'placeholder',
                 'placeholder'       => self::PLATZHALTER,
@@ -59,11 +87,9 @@ final class ContentRenderer
                 'normalize'         => 'relative',
             ],
         ]);
-
         $environment->addExtension(new CommonMarkCoreExtension());
         $environment->addExtension(new HeadingPermalinkExtension());
-        // Run after CommonMark's permalink processor (-100). Empty, hidden
-        // anchors remain fragment targets, but must not enter the tab order.
+        // Run after CommonMark's permalink processor (-100) to exclude empty anchors from tab order.
         $environment->addEventListener(DocumentParsedEvent::class, static function (DocumentParsedEvent $event): void {
             foreach ($event->getDocument()->iterator() as $node) {
                 if ($node instanceof HeadingPermalink) {
@@ -73,16 +99,39 @@ final class ContentRenderer
         }, -150);
         $environment->addExtension(new TableExtension());
         $environment->addExtension(new TableOfContentsExtension());
-        $environment->addExtension(new FigureExtension(
-            FigureSettings::fromArray((array) ($config['Figure'] ?? []))
-        ));
+        $figureConfig = $config['Figure'] ?? [];
+        if (!\is_array($figureConfig)) {
+            throw new \RuntimeException();
+        }
+        $environment->addExtension(new FigureExtension(FigureSettings::fromArray($figureConfig)));
 
-        return new self(
-            new MarkdownConverter($environment),
-            (int) ($config['TocMinLength'] ?? 6000),
-            (int) ($config['TocMinSections'] ?? 4),
-            (string) ($config['TocLabel'] ?? 'Inhalt'),
-        );
+        return $environment;
+    }
+
+    private static function parseConfigInt(mixed $value, int $default, int $min, int $max): int
+    {
+        if ($value === null) {
+            return $default;
+        }
+        if (\is_bool($value) || (!\is_int($value) && !\is_string($value))) {
+            throw new \RuntimeException();
+        }
+        if (\is_string($value)) {
+            $trimmed = \trim($value);
+            if (\preg_match('/\A(?:0|[1-9][0-9]{0,9})\z/', $trimmed) !== 1) {
+                throw new \RuntimeException();
+            }
+            $parsed = \filter_var($trimmed, \FILTER_VALIDATE_INT);
+            if ($parsed === false) {
+                throw new \RuntimeException();
+            }
+            $value = $parsed;
+        }
+        if ($value < $min || $value > $max) {
+            throw new \RuntimeException();
+        }
+
+        return $value;
     }
 
     public function render(string $markdown): string

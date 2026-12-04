@@ -73,7 +73,10 @@ function BeginWith($checkStr, $searchStr) {
 }
 
 function EndWith($checkStr, $searchStr, $endPos = 1) {
-	if (substr($checkStr, strlen($checkStr) - $endPos, $endPos) === $searchStr) {
+	if (!is_int($endPos) || $endPos <= 0 || strlen((string) $checkStr) < $endPos) {
+		return false;
+	}
+	if (substr((string) $checkStr, strlen((string) $checkStr) - $endPos, $endPos) === $searchStr) {
 		return true;
 	}
 	return false;
@@ -383,13 +386,23 @@ function PluginsLoader($path, $activePlugins, $pageTree) {
  * Funktion existiert im Laufzeitcode nicht (siehe Review-Befund 20).
  */
 function PluginStart($path, $pluginName, $pageHtml) {
+	if (!is_string($pluginName) || preg_match('/\A[A-Za-z0-9]+\z/', $pluginName) !== 1) {
+		throw new RuntimeException();
+	}
 	$prefix = 'plugin';
-	$file   = rtrim($path, '/') . '/' . $prefix . '_' . $pluginName . '.php';
-	if (!is_file($file)) {
+	$file   = rtrim((string) $path, '/') . '/' . $prefix . '_' . $pluginName . '.php';
+	if (is_link($file)) {
+		throw new RuntimeException();
+	}
+	$canonical = CanonicalPath($file);
+	if ($canonical === '' || !IsPathWithin($canonical, SiteRoot())) {
+		throw new RuntimeException();
+	}
+	if (!is_file($canonical) || !is_readable($canonical)) {
 		fwrite(STDERR, "Warnung: Plugin-Datei nicht gefunden, wird uebersprungen.\n");
 		return $pageHtml;
 	}
-	require_once $file;
+	require_once $canonical;
 
 	$functionName = $prefix . $pluginName;
 	if (!function_exists($functionName)) {

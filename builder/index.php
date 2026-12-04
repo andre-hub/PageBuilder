@@ -19,10 +19,14 @@ set_error_handler(static function (int $severity): bool {
 
 try {
     define('DEBUG', false);
-    define('PAGEBUILDER_CORE_ROOT', dirname(__DIR__));
+    $coreRoot = realpath(dirname(__DIR__));
+    if ($coreRoot === false || !is_dir($coreRoot)) {
+        throw new RuntimeException();
+    }
+    define('PAGEBUILDER_CORE_ROOT', $coreRoot);
     $arguments = array_slice($argv, 1);
     if ($arguments === []) {
-        $site = PAGEBUILDER_CORE_ROOT;
+        $site = $coreRoot;
     } elseif (count($arguments) === 2 && $arguments[0] === '--site' && trim($arguments[1]) !== '') {
         // Resolve before SiteConfig changes the working directory.
         $site = realpath($arguments[1]);
