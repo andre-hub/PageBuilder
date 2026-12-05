@@ -717,6 +717,8 @@ hr {
   #content thead th,
   #content tbody tr:nth-child(even),
   #content .toc-box,
+  blockquote,
+  .illustration figcaption,
   code,
   pre {
     background: transparent !important;

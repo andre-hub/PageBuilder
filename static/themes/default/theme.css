@@ -156,6 +156,8 @@
 @media (prefers-contrast: more) {
   #content .inner {
     border-color: var(--color-fg-muted);
+    border-width: 2px;
+    border-top-width: 3px;
     border-top-color: var(--color-primary-hover);
   }
 
