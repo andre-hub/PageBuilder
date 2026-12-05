@@ -1,10 +1,5 @@
-## Allgemeine Geschäftsbedingungen
+# Allgemeine Geschäftsbedingungen
 
-Diese Seite ist ausschließlich ein Musterplatz für eigene
-Vertragsbedingungen einer Verwender-Site. Sie enthält keine verwendbaren
-AGB und trifft keine Aussage dazu, ob das jeweilige Angebot AGB benötigt.
+Diese Seite dient in der Demo lediglich als Platzhalter für den Verweis im Seitenfuß. Sie enthält keine nutzbaren Vertragsbedingungen und trifft keine Aussage darüber, ob eine konkrete Website Allgemeine Geschäftsbedingungen benötigt.
 
-Der Betreiber ersetzt sie durch passende, separat geprüfte Texte oder
-entfernt sie einschließlich der zugehörigen Template-Links, wenn sie für
-seine Site nicht verwendet wird. PageBuilder bietet keine rechtliche
-Prüfung von Inhalten.
+Wer PageBuilder für ein eigenes Projekt einsetzt, ersetzt diesen Text durch eigene, fachlich geprüfte Bedingungen oder entfernt die Datei `pages/agb.markdown` samt Verweis im Template.

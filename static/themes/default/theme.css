@@ -23,10 +23,11 @@
 }
 
 /*
- * Dynalight — Google Fonts, SIL Open Font License. Selbst gehostet in zwei
- * Unicode-Bereichs-Dateien, wie von Google Fonts ausgeliefert; nur der
- * Schnitt Regular 400 liegt vor, ein fett wirkender Schriftzug entsteht per
- * synthetischem font-weight: 700 (siehe #headbox unten).
+ * Dynalight — © 2011 Brian J. Bonislawsky DBA Astigmatic (AOETI),
+ * SIL Open Font License 1.1. Selbst gehostet in zwei Unicode-Bereichs-
+ * Dateien, wie von Google Fonts ausgeliefert; nur der Schnitt Regular 400
+ * liegt vor, ein fett wirkender Schriftzug entsteht per synthetischem
+ * font-weight: 700 (siehe #headbox unten).
  */
 @font-face {
   font-family: 'Dynalight';
@@ -46,7 +47,7 @@
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2212, U+2215, U+E0FF, U+EFFD, U+F000;
 }
 
-/* ── Kopfbereich: Foto mit hellblauem Schleier, Schriftzug in zwei Hälften ── */
+/* ── Kopfbereich: Foto mit hellem Grünschleier, Schriftzug in zwei Hälften ── */
 #header .inner {
   background-image: url('../../img/header-background-sml.jpg');
 }
@@ -69,10 +70,10 @@
   font-weight: 700;
 }
 
-/* ── Navigation, Seitenleiste, Fusszeile: kräftiges Blau, weiße Schrift ── */
+/* ── Navigation, Seitenleiste, Fusszeile: Tannengrün mit kontrastreicher Schrift ── */
 #nav ul,
 #sidebar .inner,
-#footer {
+#footer .inner {
   background-color: var(--color-primary);
   color: var(--color-on-primary);
 }
@@ -87,6 +88,12 @@
   color: var(--color-on-primary);
 }
 
+#nav a:focus-visible,
+#sidebar a:focus-visible,
+#footer a:focus-visible {
+  outline-color: var(--color-on-primary);
+}
+
 #nav a[aria-current="page"] {
   background-color: var(--color-primary-hover);
   color: var(--color-on-primary);
@@ -96,6 +103,7 @@
 #nav li,
 #sidebar .inner li {
   border-color: rgb(255 255 255 / .35);
+  border-color: color-mix(in srgb, var(--color-on-primary) 35%, transparent);
 }
 
 #sidebar h2 {
@@ -106,6 +114,7 @@
 #footer a {
   color: var(--color-on-primary);
   text-decoration-color: rgb(255 255 255 / .6);
+  text-decoration-color: color-mix(in srgb, var(--color-on-primary) 60%, transparent);
 }
 
 #sidebar a:hover,
@@ -114,13 +123,17 @@
   text-decoration-color: var(--color-on-primary);
 }
 
-/* ── Inhaltskarte: dezente blaue Akzentlinie ── */
+/* ── Inhaltskarte: dezente Rahmenkante und tannengrüne Akzentlinie ── */
 #content .inner {
+  border: 1px solid var(--color-border);
+  border: 1px solid color-mix(in srgb, var(--color-border) 55%, transparent);
   border-top: 3px solid var(--color-primary);
 }
 
 #content h1 {
   color: var(--color-primary-hover);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--color-border);
 }
 
 #content a {
@@ -137,4 +150,17 @@
 
 #content .toc-box {
   border: 1px solid var(--color-accent);
+  border-inline-start: 3px solid var(--color-primary);
+}
+
+@media (prefers-contrast: more) {
+  #content .inner {
+    border-color: var(--color-fg-muted);
+    border-top-color: var(--color-primary-hover);
+  }
+
+  #content .toc-box {
+    border-color: var(--color-fg-muted);
+    border-inline-start-color: var(--color-primary-hover);
+  }
 }

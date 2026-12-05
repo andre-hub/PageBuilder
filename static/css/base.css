@@ -162,6 +162,12 @@ h4 {
   margin: 1.4rem 0 0.3rem;
 }
 
+#content h2,
+#content h3,
+#content h4 {
+  scroll-margin-top: 1.5rem;
+}
+
 #content h2:first-child,
 #content h3:first-child,
 #content h4:first-child {
@@ -170,6 +176,14 @@ h4 {
 
 p {
   margin: 0 0 var(--space-4);
+}
+
+#content p,
+#content ul,
+#content ol,
+#content blockquote,
+#content .toc-box {
+  max-width: 74ch;
 }
 
 a {
@@ -240,12 +254,17 @@ hr {
 .tabelle {
   overflow-x: auto;
   margin: var(--space-4) 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-elevated);
 }
 
 #content table {
   border-collapse: collapse;
   width: 100%;
   font-size: var(--font-size-small);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: break-word;
 }
 
 #content th,
@@ -258,6 +277,17 @@ hr {
 
 #content thead th {
   background: var(--color-bg);
+  border-bottom-width: 2px;
+}
+
+#content tbody tr:nth-child(even) {
+  background: var(--color-bg);
+  background: color-mix(in srgb, var(--color-bg) 55%, var(--color-bg-elevated));
+}
+
+#content tbody tr:last-child th,
+#content tbody tr:last-child td {
+  border-bottom: none;
 }
 
 /* ── Inhaltsverzeichnis langer Artikel, beim Bauen automatisch erzeugt ── */
@@ -302,6 +332,7 @@ hr {
 
 .illustration img {
   width: 100%;
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
 }
 
@@ -379,6 +410,16 @@ hr {
   #pageBody {
     grid-template-columns: minmax(0, min(13rem, 22%)) minmax(0, 1fr) minmax(0, min(16rem, 26%));
     grid-template-areas: "nav content sidebar";
+  }
+}
+
+@media (min-width: 70rem) and (min-height: 48rem) {
+  #nav,
+  #sidebar {
+    position: sticky;
+    top: var(--space-4);
+    max-height: calc(100vh - 2rem);
+    overflow-y: auto;
   }
 }
 
@@ -491,6 +532,10 @@ hr {
   font-weight: 700;
 }
 
+#nav a:focus-visible {
+  outline-offset: -3px;
+}
+
 @media (max-width: 47.999rem) {
   #nav ul {
     display: flex;
@@ -565,10 +610,20 @@ hr {
   font-size: var(--font-size-small);
 }
 
+#footer p {
+  margin: 0;
+}
+
 #footer nav ul {
   list-style: none;
   display: flex;
   gap: var(--space-4);
+}
+
+#footer nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
 }
 
 /* Bild-Vorschauformat des alten Layouts, weiterverwendet für Einzelfotos
@@ -582,5 +637,141 @@ hr {
 @media (max-width: 37.4rem) {
   .photo {
     max-width: 100%;
+  }
+}
+
+/* ── Erhoehter Kontrast, Systemfarben und Druck ── */
+@media (prefers-contrast: more) {
+  #nav ul,
+  #content .inner,
+  #sidebar .inner,
+  #footer .inner,
+  .illustration img,
+  .tabelle,
+  #content th,
+  #content td,
+  #content .toc-box,
+  blockquote,
+  hr,
+  code,
+  pre,
+  #content h1 {
+    border-color: var(--color-fg-muted);
+  }
+
+  #nav ul,
+  #content .inner,
+  #sidebar .inner,
+  #footer .inner {
+    border-width: 2px;
+    border-style: solid;
+  }
+}
+
+@media (forced-colors: active) {
+  #header .inner,
+  #nav ul,
+  #content .inner,
+  #sidebar .inner,
+  #footer .inner,
+  .tabelle,
+  #content .toc-box,
+  .illustration img {
+    border: 1px solid CanvasText;
+  }
+
+  #nav li,
+  #sidebar li {
+    border-color: CanvasText;
+  }
+
+  #nav a[aria-current="page"] {
+    border-inline-start: 4px solid Highlight;
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+  }
+
+  :focus-visible {
+    outline: 3px solid Highlight;
+  }
+}
+
+@media print {
+  :root {
+    color-scheme: light;
+  }
+
+  #nav,
+  #sidebar,
+  .skip-link {
+    display: none !important;
+  }
+
+  html,
+  body,
+  #header .inner,
+  #content .inner,
+  #footer,
+  #footer .inner,
+  .tabelle,
+  #content thead th,
+  #content tbody tr:nth-child(even),
+  #content .toc-box,
+  code,
+  pre {
+    background: transparent !important;
+    color: rgb(0 0 0) !important;
+    box-shadow: none !important;
+  }
+
+  #header .inner::before {
+    display: none;
+  }
+
+  #headbox,
+  #content h1,
+  #content a,
+  #footer a {
+    color: rgb(0 0 0) !important;
+    text-shadow: none !important;
+  }
+
+  #pageBody {
+    display: block;
+  }
+
+  #header,
+  #pageBody,
+  #footer,
+  #content p,
+  #content ul,
+  #content ol,
+  #content blockquote,
+  #content .toc-box {
+    max-width: none;
+  }
+
+  #content .inner {
+    padding: 0;
+    border: none;
+  }
+
+  .tabelle,
+  pre {
+    overflow: visible;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    break-after: avoid;
+  }
+
+  .illustration,
+  blockquote,
+  pre,
+  #content .toc-box {
+    break-inside: avoid;
   }
 }

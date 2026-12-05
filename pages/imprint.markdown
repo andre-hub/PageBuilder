@@ -1,3 +1,3 @@
-## Kontakt
+# Kontakt
 
-[GitHub Issues](https://github.com/andre-hub/PageBuilder/issues)
+Fragen, Fehlermeldungen und Änderungsvorschläge zum Projekt werden über die [GitHub Issues](https://github.com/andre-hub/PageBuilder/issues) entgegengenommen.

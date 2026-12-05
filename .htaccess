@@ -1,11 +1,21 @@
 # Apache 2.4: serve generated pages and public assets only.
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set X-Frame-Options "DENY"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set Permissions-Policy "accelerometer=(), autoplay=(), camera=(), display-capture=(), geolocation=(), gyroscope=(), hid=(), microphone=(), midi=(), payment=(), usb=()"
+  Header always set Cross-Origin-Opener-Policy "same-origin"
+  Header always set Strict-Transport-Security "max-age=63072000"
+  Header always set Content-Security-Policy "default-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'; img-src 'self'; font-src 'self'; style-src 'self'; upgrade-insecure-requests"
+</IfModule>
+
 Options -Indexes -MultiViews
 ErrorDocument 404 default
 RewriteEngine On
 
 # Never expose repository metadata, generator inputs or executable files.
 RewriteRule (^|/)\. - [R=404,END]
-RewriteRule ^(?:builder|pages|deploy|scripts|docs)(?:/|$) - [R=404,END,NC]
+RewriteRule ^(?:builder|pages|deploy|scripts|docs|vendor|tests)(?:/|$) - [R=404,END,NC]
 RewriteRule \.(?:php[0-9]*|phtml|phar)(?:/|$) - [R=404,END,NC]
 
 # The demo occupies the domain root, which may be mapped through an Apache Alias.

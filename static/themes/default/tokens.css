@@ -13,6 +13,8 @@
  */
 
 :root {
+  color-scheme: light;
+
   --color-bg: #f6ede4;
   --color-bg: oklch(95.1% 0.015 67.6);
 
@@ -46,8 +48,8 @@
   --color-focus-ring: #1b4430;
   --color-focus-ring: oklch(35.1% 0.058 159.9);
 
-  /* Zusatz-Token, kein Pflicht-Token des Theme-Vertrags: dunkles Navy für
-     den Schriftzug im Kopfbereich (auf hellem Blauschleier, keine Fläche
+  /* Zusatz-Token, kein Pflicht-Token des Theme-Vertrags: dunkles Tannengrün
+     für den Schriftzug im Kopfbereich (auf hellem Grünschleier, keine Fläche
      mit Fließtext). */
   --color-heading: #1b4430;
   --color-heading: oklch(35.1% 0.058 159.9);
@@ -79,6 +81,8 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
+    color-scheme: dark;
+
     --color-bg: #1a231e;
     --color-bg: oklch(24.6% 0.016 160.6);
 

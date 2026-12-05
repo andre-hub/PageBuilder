@@ -1,9 +1,8 @@
 # Theme "default" — Tannengrün
 
 **Charakter:** ruhiges Tannengrün auf warmem, sandfarbenem Grund. Gemäß
-[ADR 0001](../../../docs/adr/0001-php-bleibt-und-theme-system.md) ist das
-mitgelieferte Standard-Theme grün; blaue Paletten bleiben einzelnen
-Verwender-Websites vorbehalten.
+ADR 0001 ist das mitgelieferte Standard-Theme grün; blaue Paletten bleiben
+einzelnen Verwender-Websites vorbehalten.
 
 ## Farbtoken
 
@@ -17,8 +16,10 @@ Verwender-Websites vorbehalten.
 | `--color-primary-hover` | `#265939` | `#b0e0c2` |
 | `--color-on-primary` | `#ffffff` | `#0d1a12` |
 | `--color-accent` | `#d7e8dc` | `#26382e` |
+| `--color-accent-hover` | `#c2dbca` | `#314739` |
 | `--color-border` | `#c0bda5` | `#3a4a41` |
 | `--color-focus-ring` | `#1b4430` | `#8fd0a8` |
+| `--color-heading` *(Zusatz-Token)* | `#1b4430` | `#cfe8d8` |
 
 Jeder Wert steht zweimal: zuerst als Hex-Fallback, danach als `oklch()`.
 Browser ohne `oklch()` behalten die Hex-Zeile, moderne Browser überschreiben
@@ -44,6 +45,8 @@ Bedienelemente und Fokusrahmen 3:1.
 
 Ein eigenes Theme entsteht als Kopie dieses Ordners unter einem neuen Namen
 und wird über den Schlüssel `Theme` in `builder/SiteConfig.php` ausgewählt.
-Der Pflichtsatz an Token muss vollständig belegt sein, sonst greifen die
-Regeln in `static/css/base.css` ins Leere. Die Zeile `/* theme-api: 1.0 */`
-am Dateianfang bleibt stehen — der Generator prüft daran die Fassung.
+Sollte der Pflichtsatz an Token vollständig belegt sein, greift durchgängig
+die eigene Farb- und Typografieidentität; fehlende Werte fallen auf die
+neutralen Standardwerte in `static/css/base.css` zurück. Die Zeile
+`/* theme-api: 1.0 */` am Dateianfang bleibt stehen — der Generator prüft
+daran die Fassung.

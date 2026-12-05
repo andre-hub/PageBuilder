@@ -27,6 +27,7 @@ Disallow: /deploy/
 Disallow: /docs/
 Disallow: /scripts/
 Disallow: /vendor/
+Disallow: /tests/
 Disallow: /static/html/
 Disallow: /html/
 Disallow: /.

@@ -1,128 +1,66 @@
-## Syntax
+# Syntax
 
-Jede Seite ist eine Datei mit der Endung `.markdown` im Quellverzeichnis.
-Der Inhalt wird über `league/commonmark` in HTML umgesetzt; unterstützt werden die CommonMark-Grundelemente und die aktivierte
-Tabellenerweiterung: Überschriften mit `#`, Absätze,
-Listen, Links, Betonungen, Codeblöcke mit dreifachen Backticks, Tabellen
-und Zitate mit `>`. Für Abbildungen kommt zusätzlich eine eigene, knappe
-Blocksyntax hinzu, die unten beschrieben ist.
+Jede Inhaltsseite liegt als Datei mit der Endung `.markdown` direkt im Quellverzeichnis `SourcePath`. PageBuilder übersetzt sie mit `league/commonmark` (`^2.10`) in HTML und ergänzt den CommonMark-Standard um Tabellen, Sprungmarken an Überschriften, Inhaltsverzeichnisse sowie eine eigene, schlanke Blocksyntax für responsive Abbildungen.
 
-Das Template erzeugt die H1 aus dem Seitentitel. Ohne `PageTitles`-Eintrag
-kann eine ATX-Überschrift (`#` bis `######`) als erste nichtleere Quellzeile
-den Titel liefern; diese Zeile wird dann aus dem Fließtext entfernt.
-Bei einem konfigurierten Titel bleibt sie dagegen stehen. Weitere
-Inhaltsabschnitte beginnen sinnvollerweise mit `##`.
+[TOC]
 
-H2 bis H4 erhalten Sprungmarken. Tabellen werden in einen fokussierbaren
-Scrollbereich gesetzt, damit breite Tabellen bei passendem CSS nicht die
-gesamte Seite verbreitern. Weitere Markdown-Erweiterungen wie Aufgabenlisten
-sind nicht pauschal aktiviert.
+## Überschriften, Tabellen und CommonMark
 
-### Abbildungen: `@bild`
+Im Fließtext stehen die gewohnten CommonMark-Elemente bereit: Überschriften mit `#`, Absätze, Aufzählungen und nummerierte Listen, Links, Hervorhebungen, Zitate mit `>` sowie eingezäunte Codeblöcke mit dreifachen Backticks oder Tilden. Hinzu kommen Tabellen nach GitHub-Flavored-Markdown-Schreibweise; weitergehende Erweiterungen wie Aufgabenlisten oder Fußnoten sind nicht aktiviert. Zum Schutz vor extrem verschachtelten Eingaben begrenzt die Parser-Konfiguration die Verschachtelungstiefe auf `32` Ebenen und die Begrenzungszeichen pro Zeile auf `1000`.
 
-Eine Abbildung mit Bildunterschrift steht als eigener Absatz, beginnend
-mit `@bild`, gefolgt vom Dateinamen ohne Auflösungszusatz und ohne
-Endung, dem Alternativtext und der Bildunterschrift, jeweils durch einen
-senkrechten Strich getrennt:
+Da das HTML-Template den Seitentitel bereits als `<h1>` ausgibt, sollte jede Seite genau eine Hauptüberschrift besitzen. Ist in `PageTitles` kein abweichender Titel hinterlegt, übernimmt `PageTitle()` die erste nichtleere Zeile der Datei als Seitentitel, sofern sie eine gültige ATX-Überschrift (`#` bis `######`) ist, und entfernt diese Zeile aus dem Fließtext. In der Praxis beginnt jede Markdown-Datei klar mit `# Seitentitel` in Zeile 1, während alle Hauptabschnitte darunter mit `##` und Unterpunkte mit `###` oder `####` gegliedert werden – so schließt im fertigen HTML `<h2>` sauber und ohne Ebenensprung an `<h1>` an.
 
-```
+Überschriften von `##` bis `####` erhalten automatisch unsichtbare Sprungmarken (`aria-hidden="true"`, `tabindex="-1"`), über die sich Abschnitte direkt verlinken lassen, ohne den Tastaturfokus beim Tabben aufzuhalten. Tabellen umschließt der Renderer mit `<div class="tabelle" tabindex="0">`, damit überbreite Tabellen auf schmalen Bildschirmen im eigenen Rahmen horizontal scrollen können.
+
+## Abbildungen: `@bild`
+
+Eine Abbildung mit Bildunterschrift steht als eigener Absatz ohne Einrückung. Nach `@bild` folgen – getrennt durch je einen senkrechten Strich – der Dateigrundname ohne Auflösungszusatz und ohne Endung, der Alternativtext sowie die Bildunterschrift:
+
+```text
 @bild wege | Karte mit mehreren Wegen | Wege durch Themen und Gedanken
 ```
 
-Daraus entsteht eine `<figure>` mit eingebettetem `<img>` (inklusive
-`srcset` über alle konfigurierten Auflösungen) und einer `<figcaption>`
-mit dem dritten Feld. Der Alternativtext wird als Text in das `alt`-Attribut übernommen.
-Für inhaltliche Bilder sollte er die relevante Bildaussage beschreiben,
-nicht lediglich die Bildunterschrift wiederholen. Technisch erzwingt der
-Parser keinen nichtleeren Alternativtext: fehlt das Feld, entsteht
-`alt=""`. Ein rein dekoratives Bild kann einen leeren Alternativtext haben;
-die redaktionelle Entscheidung nimmt der Generator nicht ab.
+Der Renderer erzeugt daraus ein `<figure>`-Element mit eingebettetem `<img>` (samt `src`, `srcset` über alle konfigurierten Auflösungen, `sizes`, `loading`, `width` und `height`) sowie einer `<figcaption>`. Der Alternativtext wandert unverändert in das `alt`-Attribut; bei inhaltstragenden Bildern sollte er die Bildaussage knapp wiedergeben, statt bloß die Bildunterschrift zu doppeln. Fehlt das zweite Feld oder bleibt es leer, entsteht `alt=""` – sinnvoll für rein schmückende Grafiken, aber kein automatischer Ersatz für redaktionelle Prüfung.
 
-Die Bildunterschrift wird als Text ausgegeben, nicht als weiteres Markdown.
-Sie erscheint nur, wenn das dritte Feld nicht leer ist und die Blockart
-Bildunterschriften erlaubt. Ein senkrechter Strich im dritten Feld bleibt
-Teil der Bildunterschrift.
+Die Bildunterschrift im dritten Feld wird HTML-maskiert als reiner Text ausgegeben, nicht erneut als Markdown geparst. Sie erscheint nur, wenn das Feld Text enthält und die jeweilige Blockart in der Konfiguration Bildunterschriften vorsieht. Weitere senkrechte Striche innerhalb des dritten Felds bleiben als Teil der Bildunterschrift erhalten.
 
-### Trennbilder: `@trenner`
+## Trennbilder: `@trenner`
 
-Ein Trennbild gliedert eine lange Seite optisch, ohne selbst Teil des
-Argumentationsflusses zu sein. Es hat keine Bildunterschrift, deshalb
-entfällt das dritte Feld:
+Ein Trennbild lockert längere Artikel optisch auf, ohne eine eigene Bildunterschrift mitzubringen. Deshalb beschränkt sich die Zeile auf Grundname und Alternativtext:
 
-```
-@trenner abschnittsende | Ornamentales Trennmotiv in Blautönen
+```text
+@trenner abschnittsende | Ornamentales Trennmotiv in Grüntönen
 ```
 
-### Dateinamen und Auflösungen
+## Dateinamen und Auflösungen
 
-Beide Blöcke verweisen auf einen **Grundnamen** ohne Endung und ohne
-Auflösungszusatz. Auf der Festplatte liegen davon mehrere Fassungen in
-unterschiedlicher Breite, jede mit dem Grundnamen, einem Bindestrich und
-einem Auflösungskürzel:
+Beide Blockarten verweisen im Quelltext ausschließlich auf den **Grundnamen** eines Bildes. Auf dem Dateisystem liegen dazu im konfigurierten Bildordner (in der Demo `/img/`, also `static/img/`) die vorbereiteten Auflösungsstufen nach dem Schema `<grundname>-<variante>.<endung>`:
 
-```
+```text
 wege-sml.webp
 wege-mid.webp
 wege-lrg.webp
 wege-xl.webp
 ```
 
-Welche Kürzel es gibt, welche Breite jedes davon hat und welche Fassung
-im `src`-Attribut als Standardgröße verwendet wird, legt die Konfiguration
-fest (siehe [Konfiguration](/konfiguration)). Für den Text im Markdown
-genügt in jedem Fall der Grundname — `@bild wege | …`, nicht
-`@bild wege-lrg | …`. So bleibt die Quelle unabhängig davon lesbar, ob
-später eine weitere Auflösung ergänzt wird.
+Welche Kürzel und Pixelbreiten existieren, welche Endung genutzt wird und welche Stufe als Rückfallwert im `src`-Attribut steht, regelt allein `Figure` unter [Konfiguration](/konfiguration). Im Artikel selbst steht immer nur `@bild wege | …` – kommt später eine weitere Auflösungsstufe hinzu, bleiben sämtliche Markdown-Dateien unverändert.
 
-Das gewählte Bildformat, hier `.webp`, ist ebenfalls Teil der
-Konfiguration und nicht Teil der Syntax im Text.
+## Zulässige Namen
 
-### Zulässige Namen
+Der Grundname muss mit einem ASCII-Buchstaben oder einer Ziffer beginnen; dahinter sind ASCII-Buchstaben, Ziffern, Punkt, Bindestrich und Unterstrich erlaubt (`[A-Za-z0-9][A-Za-z0-9._-]*`). Schrägstriche oder Pfadwechsel nach oben sind damit ausgeschlossen, sodass aus dem Namen kein Ausbruch aus dem Bildverzeichnis entstehen kann.
 
-Der Grundname muss mit einem ASCII-Buchstaben oder einer Ziffer beginnen;
-danach sind ASCII-Buchstaben, Ziffern, Punkt, Bindestrich und Unterstrich
-erlaubt. Das schließt Pfadwechsel und ähnliche
-Überraschungen im erzeugten `src`-Attribut von vornherein aus. Ein
-unzulässiger Name oder ein unbekanntes Schlüsselwort vor dem `@` führt zu
-keinem Fehler — die Zeile bleibt dann ein gewöhnlicher Textabsatz und
-fällt beim Korrekturlesen der gebauten Seite sofort auf.
+Enthält eine Zeile ein unbekanntes Schlüsselwort nach dem `@` oder einen unzulässigen Dateinamen, bricht der Build nicht ab: Der Parser behandelt die Zeile dann als gewöhnlichen Absatz, sodass der Tippfehler bei der Sichtkontrolle der gebauten Seite sofort ins Auge fällt.
 
-### Inhaltsverzeichnisse
+## Inhaltsverzeichnisse
 
-Ein Inhaltsverzeichnis entsteht **nicht** auf jeder Seite, sondern nur
-dann, wenn eine Seite zwei Schwellen gleichzeitig erreicht: eine
-Mindestlänge des verbleibenden Markdown-Quelltexts in Bytes und eine Mindestanzahl an
-Überschriften zweiter und dritter Ordnung. Beide Schwellen lassen sich
-pro Site in der Konfiguration einstellen; erst wenn eine Seite tatsächlich
-lang genug und gegliedert genug ist, lohnt sich die zusätzliche
-Navigationshilfe.
+Ein automatisches Inhaltsverzeichnis erscheint nur auf Seiten, die nach Abzug einer als Seitentitel übernommenen ersten Überschrift zugleich lang genug (`TocMinLength` in Bytes) und ausreichend gegliedert (`TocMinSections` an `##`- und `###`-Überschriften) sind. In der Demo liegen diese Schwellen bei `4500` Bytes und vier Abschnitten; kurze Übersichtsseiten bleiben dadurch frei von unnötigen Sprunglisten.
 
-Ist ein Inhaltsverzeichnis fällig, setzt der Generator es automatisch
-hinter den ersten Absatz der Seite — steht direkt danach ein `@bild` oder
-`@trenner`, rückt das Verzeichnis hinter dieses Einstiegsbild, weil es
-noch zur Einleitung gehört. Wer die Platzierung selbst bestimmen will,
-schreibt an die gewünschte Stelle im Markdown-Quelltext den Platzhalter
-`[TOC]` als eigenen Absatz; ist der Platzhalter einmal gesetzt, unterbleibt
-die automatische Platzierung, unabhängig von Länge und Gliederung der
-Seite.
+Greift die Automatik, setzt PageBuilder das Verzeichnis hinter den ersten normalen Textabsatz – folgt unmittelbar darauf ein `@bild`- oder `@trenner`-Block, wandert es hinter diese Einstiegsabbildung. Wer die Position unabhängig von Textlänge und Abschnittszahl selbst festlegen möchte, notiert `[TOC]` als eigenen Absatz an der gewünschten Stelle.
 
-Ohne ausdrücklichen Platzhalter bekommt ein zu kurzer oder zu wenig
-gegliederter Text kein Inhaltsverzeichnis — das ist beabsichtigt: Auf einer kurzen Seite wäre ein
-Verzeichnis reiner Leerlauf zwischen Einleitung und dem einzigen Absatz,
-den es gäbe.
+Aufgenommen werden `##` und `###`, nicht `####`. Da die Vorprüfung vorab im gesamten Rohtext nach der Zeichenkette `[TOC]` sucht, verhindert bereits ein `[TOC]` in Inline-Code oder in einem eingezäunten Codeblock die automatische Einfügung; soll eine solche Seite dennoch ein Inhaltsverzeichnis erhalten, setzt man `[TOC]` ausdrücklich als eigenen Absatz unter die Einleitung – genau wie auf dieser Seite.
 
-In der Demo liegen die Schwellen bei 4500 Bytes und vier H2-/H3-Abschnitten;
-die gegebenenfalls als Seitentitel entfernte Überschrift zählt dabei
-nicht mit. Das Verzeichnis enthält H2 und H3, nicht H4. Schon ein
-Vorkommen von `[TOC]` in einem Codebeispiel verhindert aktuell die
-automatische Einfügung; das ist eine Grenze der Quelltextheuristik.
+## Bilddateien und Roh-HTML
 
-### Bilddateien und vertrauenswürdige Inhalte
+PageBuilder schreibt ausschließlich das HTML für `<figure>` und `<img>`; die Bildvarianten selbst müssen vorab in den passenden Größen erzeugt und unter `static/` bereitgestellt werden.
 
-PageBuilder erzeugt nur die Bildauszeichnung mit `src`, `srcset`, `sizes`,
-`loading` und konfigurierten Maßen. Bilder werden weder skaliert noch
-konvertiert; alle referenzierten Varianten müssen separat bereitliegen.
-
-Roh-HTML ist nicht allgemein gesperrt. Verarbeite deshalb nur
-vertrauenswürdige eigene Quellen. Der Builder ist kein HTML-Sanitizer und gewährleistet keine sichere
-Einbettung beliebigen fremden Markdowns.
+Roh-HTML innerhalb von Markdown-Dateien lässt die Standardkonfiguration von `league/commonmark` durch. Da der Generator keinen nachgelagerten HTML-Sanitizer ausführt, sollten ausschließlich eigene, vertrauenswürdige Markdown-Quellen verarbeitet werden.
